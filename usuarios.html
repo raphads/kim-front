@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <script src="auth.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kartódromo Mauá - Usuários Cadastrados</title>
+
+  <link rel="icon" href="LOGO1.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link id="cssClassico" rel="stylesheet" href="style.css">
+  <link id="cssModerno" rel="stylesheet" href="moderno.css">
+  <script src="kim.js"></script>
+</head>
+<body>
+
+  <!-- CABEÇALHO -->
+  <header class="py-3 mb-4" style="background-color: var(--navy-dark); border-bottom: 3px solid var(--orange-hover);">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="d-flex align-items-center gap-3">
+        <img src="LOGO1.png" alt="Kartódromo Mauá" height="50">
+        <h4 class="m-0 fw-bold text-white text-nowrap">Usuários do Sistema</h4>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="index" class="btn btn-outline-light rounded-pill px-3 text-nowrap">
+          <i class="bi bi-house-door-fill me-1"></i> Início
+        </a>
+        <a href="piloto" class="btn btn-outline-light rounded-pill px-3 text-nowrap">
+          <i class="bi bi-person-badge-fill me-1"></i> Pilotos
+        </a>
+        <a href="campeonatos" class="btn btn-outline-light rounded-pill px-3 text-nowrap">
+          <i class="bi bi-flag-fill me-1"></i> Campeonatos
+        </a>
+        <a href="cadastro" class="btn btn-outline-light rounded-pill px-3 text-nowrap">
+          <i class="bi bi-person-plus-fill me-1"></i> Novo Usuário
+        </a>
+        <a href="javascript:void(0)" onclick="fazerLogout()" class="btn btn-outline-light rounded-pill px-3 text-nowrap">
+          <i class="bi bi-box-arrow-right"></i> Sair
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="container mb-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <div class="container-tabela">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h2 class="m-0">Lista de Usuários</h2>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="carregarUsuarios()">
+              <i class="bi bi-arrow-clockwise me-1"></i> Atualizar
+            </button>
+          </div>
+
+          <input
+            type="text"
+            id="filtroUsuario"
+            placeholder="Buscar por usuário ou e-mail..."
+            oninput="filtrarTabela()"
+          >
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Usuário</th>
+                  <th>E-mail</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaUsuarios">
+                <tr>
+                  <td colspan="3" class="text-center text-muted py-3">Carregando usuários...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const API_USUARIOS = `${BASE_URL}/api/usuarios`;
+    let listaUsuariosCache = [];
+
+    function escaparHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderizarTabela(usuarios) {
+      const tbody = document.getElementById('tabelaUsuarios');
+      if (!Array.isArray(usuarios) || usuarios.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">Nenhum usuário encontrado.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = usuarios.map(u => `
+        <tr>
+          <td><strong>#${escaparHtml(u.id)}</strong></td>
+          <td>${escaparHtml(u.usuario)}</td>
+          <td>${escaparHtml(u.email)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function filtrarTabela() {
+      const termo = document.getElementById('filtroUsuario').value.trim().toLowerCase();
+      if (!termo) {
+        renderizarTabela(listaUsuariosCache);
+        return;
+      }
+
+      const filtrados = listaUsuariosCache.filter(u =>
+        String(u.usuario || '').toLowerCase().includes(termo) ||
+        String(u.email || '').toLowerCase().includes(termo) ||
+        String(u.id || '').toLowerCase().includes(termo)
+      );
+      renderizarTabela(filtrados);
+    }
+
+    async function carregarUsuarios() {
+      const tbody = document.getElementById('tabelaUsuarios');
+      try {
+        const res = await fetch(API_USUARIOS);
+        if (!res.ok) throw new Error('Falha ao buscar usuários');
+        const dados = await res.json();
+        listaUsuariosCache = Array.isArray(dados) ? dados : [];
+        filtrarTabela();
+      } catch (err) {
+        console.error('Erro ao carregar usuários:', err);
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger py-3">Erro ao carregar usuários do servidor.</td></tr>';
+      }
+    }
+
+    carregarUsuarios();
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="mural.js"></script>
+</body>
+</html>
