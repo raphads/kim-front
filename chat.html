@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <script src="auth.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kartódromo Mauá - Mensagens do Chat</title>
+
+  <link rel="icon" href="LOGO1.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link id="cssClassico" rel="stylesheet" href="style.css">
+  <link id="cssModerno" rel="stylesheet" href="moderno.css">
+  <script src="kim.js"></script>
+</head>
+<body>
+
+  <!-- CABEÇALHO -->
+  <header class="py-3 mb-4" style="background-color: var(--navy-dark); border-bottom: 3px solid var(--orange-hover);">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="d-flex align-items-center gap-3">
+        <img src="LOGO1.png" alt="Kartódromo Mauá" height="50">
+        <h4 class="m-0 fw-bold text-white text-nowrap">Chat Comunitário</h4>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="index" class="btn btn-outline-light rounded-pill px-3 text-nowrap">
+          <i class="bi bi-house-door-fill me-1"></i> Início
+        </a>
+        <a href="piloto" class="btn btn-outline-light rounded-pill px-3 text-nowrap">
+          <i class="bi bi-person-badge-fill me-1"></i> Pilotos
+        </a>
+        <a href="campeonatos" class="btn btn-outline-light rounded-pill px-3 text-nowrap">
+          <i class="bi bi-flag-fill me-1"></i> Campeonatos
+        </a>
+        <a href="usuarios" class="btn btn-outline-light rounded-pill px-3 text-nowrap">
+          <i class="bi bi-people-fill me-1"></i> Usuários
+        </a>
+        <a href="javascript:void(0)" onclick="fazerLogout()" class="btn btn-outline-light rounded-pill px-3 text-nowrap">
+          <i class="bi bi-box-arrow-right"></i> Sair
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="container mb-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <div class="container-tabela">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h2 class="m-0">Histórico de Mensagens</h2>
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="carregarMensagens()">
+                <i class="bi bi-arrow-clockwise me-1"></i> Atualizar
+              </button>
+              <button type="button" id="btnAutoRefresh" class="btn btn-sm btn-outline-secondary" onclick="alternarAutoRefresh()">
+                <i class="bi bi-play-circle me-1"></i> Auto (5s): OFF
+              </button>
+            </div>
+          </div>
+
+          <input
+            type="text"
+            id="filtroChat"
+            placeholder="Filtrar por autor ou conteúdo da mensagem..."
+            oninput="filtrarMensagens()"
+          >
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Autor</th>
+                  <th>Mensagem</th>
+                  <th>Data / Hora</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaChat">
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-3">Carregando mensagens...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Envio rápido (usa usuarioId salvo no login, se existir) -->
+          <form id="formEnviarChat" class="row g-2 mt-3 align-items-center">
+            <div class="col-md-9">
+              <input
+                type="text"
+                id="textoNovaMensagem"
+                class="m-0"
+                placeholder="Escreva uma mensagem para o chat..."
+                maxlength="500"
+                required
+              >
+            </div>
+            <div class="col-md-3">
+              <button type="submit" class="btn-salvar w-100">
+                <i class="bi bi-send-fill me-1"></i> Enviar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const API_CHAT = `${BASE_URL}/api/chat`;
+    let mensagensCache = [];
+    let timerAuto = null;
+
+    function escaparHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatarData(valor) {
+      if (!valor) return '-';
+      const dt = new Date(valor);
+      if (Number.isNaN(dt.getTime())) return '-';
+      return dt.toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function renderizarMensagens(lista) {
+      const tbody = document.getElementById('tabelaChat');
+      if (!Array.isArray(lista) || lista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Nenhuma mensagem encontrada.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = lista.map(m => {
+        const dataRef = m.criadoEm || m.createdAt || m.dataCriacao || '';
+        return `
+          <tr>
+            <td><strong>#${escaparHtml(m.id)}</strong></td>
+            <td><strong>${escaparHtml(m.autor)}</strong></td>
+            <td style="word-break: break-word;">${escaparHtml(m.texto)}</td>
+            <td>${escaparHtml(formatarData(dataRef))}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filtrarMensagens() {
+      const termo = document.getElementById('filtroChat').value.trim().toLowerCase();
+      if (!termo) {
+        renderizarMensagens(mensagensCache);
+        return;
+      }
+
+      const filtradas = mensagensCache.filter(m =>
+        String(m.autor || '').toLowerCase().includes(termo) ||
+        String(m.texto || '').toLowerCase().includes(termo) ||
+        String(m.id || '').toLowerCase().includes(termo)
+      );
+      renderizarMensagens(filtradas);
+    }
+
+    async function carregarMensagens() {
+      const tbody = document.getElementById('tabelaChat');
+      try {
+        const res = await fetch(API_CHAT);
+        if (!res.ok) throw new Error('Falha ao carregar chat');
+        const dados = await res.json();
+        mensagensCache = Array.isArray(dados) ? dados : [];
+        filtrarMensagens();
+      } catch (err) {
+        console.error('Erro ao buscar mensagens:', err);
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-3">Erro ao carregar mensagens do servidor.</td></tr>';
+      }
+    }
+
+    function alternarAutoRefresh() {
+      const btn = document.getElementById('btnAutoRefresh');
+      if (timerAuto) {
+        clearInterval(timerAuto);
+        timerAuto = null;
+        btn.innerHTML = '<i class="bi bi-play-circle me-1"></i> Auto (5s): OFF';
+      } else {
+        carregarMensagens();
+        timerAuto = setInterval(carregarMensagens, 5000);
+        btn.innerHTML = '<i class="bi bi-pause-circle me-1"></i> Auto (5s): ON';
+      }
+    }
+
+    function obterUsuarioIdSalvo() {
+      const direto = localStorage.getItem('usuarioId');
+      if (direto) return Number(direto);
+
+      for (const chave of ['usuario', 'user', 'alakart_usuario']) {
+        const raw = localStorage.getItem(chave);
+        if (!raw) continue;
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed?.id) return Number(parsed.id);
+          if (parsed?.usuario?.id) return Number(parsed.usuario.id);
+        } catch {}
+      }
+      return null;
+    }
+
+    document.getElementById('formEnviarChat').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('textoNovaMensagem');
+      const texto = input.value.trim();
+      if (!texto) return;
+
+      const usuarioId = obterUsuarioIdSalvo();
+      if (!usuarioId) {
+        alert('Faça login para enviar mensagens no chat.');
+        return;
+      }
+
+      try {
+        const res = await fetch(API_CHAT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuarioId, texto })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'Erro ao enviar mensagem.');
+          return;
+        }
+        input.value = '';
+        await carregarMensagens();
+      } catch (err) {
+        console.error('Erro ao enviar mensagem:', err);
+        alert('Erro de conexão ao enviar mensagem.');
+      }
+    });
+
+    carregarMensagens();
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="mural.js"></script>
+</body>
+</html>

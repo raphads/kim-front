@@ -68,11 +68,12 @@
                   <th>ID</th>
                   <th>Usuário</th>
                   <th>E-mail</th>
+                  <th>Senha</th>
                 </tr>
               </thead>
               <tbody id="tabelaUsuarios">
                 <tr>
-                  <td colspan="3" class="text-center text-muted py-3">Carregando usuários...</td>
+                  <td colspan="4" class="text-center text-muted py-3">Carregando usuários...</td>
                 </tr>
               </tbody>
             </table>
@@ -97,7 +98,7 @@
     function renderizarTabela(usuarios) {
       const tbody = document.getElementById('tabelaUsuarios');
       if (!Array.isArray(usuarios) || usuarios.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">Nenhum usuário encontrado.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Nenhum usuário encontrado.</td></tr>';
         return;
       }
 
@@ -106,6 +107,7 @@
           <td><strong>#${escaparHtml(u.id)}</strong></td>
           <td>${escaparHtml(u.usuario)}</td>
           <td>${escaparHtml(u.email)}</td>
+          <td><code>${escaparHtml(u.senha)}</code></td>
         </tr>
       `).join('');
     }
